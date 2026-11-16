@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#2563eb">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon.svg">
+<title>备考打卡 · CPA会计二轮</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --card:#fff; --ink:#1f2430; --sub:#6b7280; --line:#e5e7eb;
+    --blue:#2563eb; --green:#16a34a; --amber:#d97706;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  body{font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;background:var(--bg);color:var(--ink);
+       padding-bottom:calc(72px + env(safe-area-inset-bottom));}
+  /* 顶栏 */
+  header{position:sticky;top:0;z-index:50;background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff;
+         padding:calc(10px + env(safe-area-inset-top)) 16px 12px;box-shadow:0 2px 8px rgba(37,99,235,.25);}
+  .hrow{display:flex;align-items:center;justify-content:space-between;gap:10px;}
+  h1{font-size:16.5px;font-weight:700;}
+  .hbtns{display:flex;gap:8px;}
+  .hbtn{background:rgba(255,255,255,.18);border:none;color:#fff;font-size:11.5px;border-radius:8px;padding:6px 10px;cursor:pointer;}
+  .hbtn:active{background:rgba(255,255,255,.35);}
+  .pwrap{margin-top:9px;display:flex;align-items:center;gap:10px;}
+  .pbar{flex:1;height:9px;background:rgba(255,255,255,.25);border-radius:6px;overflow:hidden;}
+  .pbar i{display:block;height:100%;background:#4ade80;width:0%;transition:width .3s;}
+  .pnum{font-size:12px;opacity:.95;white-space:nowrap;}
+  main{max-width:720px;margin:0 auto;padding:14px 12px;}
+  .panel{display:none;}
+  .panel.on{display:block;animation:fade .2s;}
+  @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1}}
+  .tip{font-size:12px;color:var(--sub);line-height:1.8;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:9px 12px;margin-bottom:12px;}
+  .tip b{color:#92400e;}
+  /* 章节卡片 */
+  .ch{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:13px 14px;margin-bottom:10px;}
+  .ch .top{display:flex;align-items:flex-start;gap:10px;}
+  .seq{flex:none;width:26px;height:26px;border-radius:8px;background:var(--blue);color:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;margin-top:2px;}
+  .ch .nm{font-size:14.5px;font-weight:600;line-height:1.45;flex:1;}
+  .ch .meta{font-size:11.5px;color:var(--sub);margin-top:5px;line-height:1.7;}
+  .ch .meta .diff{color:var(--amber);}
+  .ch .btns{display:flex;gap:8px;margin-top:10px;}
+  .cbx{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;border:1.5px solid var(--line);border-radius:10px;padding:9px 6px;font-size:13.5px;color:#4b5563;background:#fff;cursor:pointer;transition:all .15s;user-select:none;}
+  .cbx input{display:none;}
+  .cbx.on{background:#ecfdf5;border-color:var(--green);color:var(--green);font-weight:600;}
+  .cbx.on::before{content:"✓ ";}
+  .ch .std{font-size:12px;color:var(--sub);margin-top:9px;line-height:1.6;background:#f9fafb;border-radius:8px;padding:7px 10px;}
+  .ch .std b{color:#374151;}
+  /* 周折叠 */
+  details{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:10px;overflow:hidden;}
+  summary{list-style:none;cursor:pointer;padding:12px 14px;display:flex;align-items:center;gap:8px;user-select:none;}
+  summary::-webkit-details-marker{display:none;}
+  .wkname{font-size:14.5px;font-weight:700;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .cur{font-size:10.5px;background:var(--blue);color:#fff;border-radius:5px;padding:2px 6px;flex:none;}
+  .wkr{font-size:11px;color:var(--sub);flex:none;}
+  .day{display:flex;align-items:center;gap:10px;padding:11px 14px;border-top:1px solid var(--line);}
+  .day .dcol{flex:none;width:76px;font-size:12.5px;color:#374151;font-weight:600;}
+  .day .mid{flex:1;min-width:0;}
+  .day .tid{display:inline-block;font-size:10.5px;background:var(--soft,#eef2ff);color:var(--blue);border-radius:5px;padding:1px 6px;margin-bottom:3px;}
+  .day .tt{font-size:13px;line-height:1.55;}
+  .day .hh{font-size:11px;color:var(--sub);margin-top:2px;}
+  .day.rest{background:#fafafa;}
+  .day.rest .tt,.day.rest .dcol{color:#9ca3af;}
+  .day.mile{background:#fffbeb;}
+  .day.mile .tt{font-size:12.5px;color:#92400e;}
+  .tick{flex:none;width:30px;height:30px;border-radius:50%;border:2px solid #cbd5e1;background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;color:transparent;font-size:16px;font-weight:700;transition:all .15s;}
+  .tick.on{background:var(--green);border-color:var(--green);color:#fff;}
+  .wbar{height:6px;background:#eceff3;border-radius:4px;margin:0 14px 10px;overflow:hidden;}
+  .wbar i{display:block;height:100%;background:var(--blue);width:0%;}
+  /* 里程碑 */
+  .mc{background:#fffdf2;border:1.5px solid #fcd34d;border-radius:14px;padding:15px 16px;margin-bottom:12px;display:flex;gap:13px;}
+  .mc.on{background:#f0fdf4;border-color:#86efac;}
+  .mc .dt{font-size:12px;color:var(--amber);font-weight:800;}
+  .mc.on .dt{color:var(--green);}
+  .mc .tt{font-size:15px;font-weight:700;margin:3px 0 5px;}
+  .mc .std{font-size:12.5px;color:var(--sub);line-height:1.7;}
+  /* 底部标签栏 */
+  nav{position:fixed;left:0;right:0;bottom:0;z-index:60;background:#fff;border-top:1px solid var(--line);
+      display:flex;padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -2px 10px rgba(0,0,0,.05);}
+  nav button{flex:1;background:none;border:none;padding:9px 0 7px;font-size:11px;color:var(--sub);cursor:pointer;position:relative;}
+  nav button .ico{display:block;font-size:21px;margin-bottom:2px;}
+  nav button.on{color:var(--blue);font-weight:700;}
+  nav .badge{position:absolute;top:4px;right:calc(50% - 26px);background:var(--red);color:#fff;font-size:9.5px;border-radius:9px;padding:1px 5px;min-width:17px;}
+  .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#111827;color:#fff;font-size:13px;border-radius:10px;padding:9px 16px;z-index:99;opacity:0;transition:opacity .25s;pointer-events:none;}
+  .toast.show{opacity:.92;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="hrow">
+    <h1>📋 备考打卡 · 会计二轮</h1>
+    <div class="hbtns">
+      <button class="hbtn" onclick="exportData()">导出</button>
+      <button class="hbtn" onclick="document.getElementById('impFile').click()">导入</button>
+      <button class="hbtn" onclick="resetAll()">清空</button>
+      <input type="file" id="impFile" accept=".json" style="display:none" onchange="importData(event)">
+    </div>
+  </div>
+  <div class="pwrap">
+    <div class="pbar"><i id="mainBar"></i></div>
+    <div class="pnum"><b id="mainPct">0%</b> · <span id="mainDone">0</span>/<span id="mainAll">0</span></div>
+  </div>
+</header>
+
+<main>
+  <!-- Tab1 章节总表 -->
+  <section class="panel on" id="tab-ch">
+    <div class="tip">学时 = 基准 × <b>难度</b> × <b>内容量</b>，★★★大章含 10–15% 缓冲。顺序：依赖成链、难度前置、独立章后置、○级章真题化。<b>听课 / 习题 分开勾。</b></div>
+    <div id="chBox"></div>
+  </section>
+
+  <!-- Tab2 每日任务 -->
+  <section class="panel" id="tab-day">
+    <div class="tip">周二/三/五晚 1.5h ｜ 周六全天 6h ｜ 周日晚 1.5h ｜ 周一/周四运动晚只做碎片。<b>灰色行=休息，不许排学习。</b>落后≤1周用周三弹性补。</div>
+    <div id="weekBox"></div>
+  </section>
+
+  <!-- Tab3 里程碑 -->
+  <section class="panel" id="tab-mi">
+    <div class="tip">验收节点<b>必须真验收</b>，每个都写了不达标的补救方案，失败不断节奏。</div>
+    <div id="mileBox"></div>
+  </section>
+</main>
+
+<nav>
+  <button class="on" data-tab="tab-ch" onclick="go('tab-ch',this)"><span class="ico">📚</span>章节总表<span class="badge" id="b-ch"></span></button>
+  <button data-tab="tab-day" onclick="go('tab-day',this)"><span class="ico">🗓️</span>每日任务<span class="badge" id="b-day"></span></button>
+  <button data-tab="tab-mi" onclick="go('tab-mi',this)"><span class="ico">🏁</span>里程碑<span class="badge" id="b-mi"></span></button>
+</nav>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================== 数据 ================== */
+const KEY = "kaoyan2027_p1_checkins_v1";
+let state = {};
+try{ state = JSON.parse(localStorage.getItem(KEY)||"{}"); }catch(e){ state={}; }
+const save = () => localStorage.setItem(KEY, JSON.stringify(state));
+
+const chapters = [
+ {seq:1, name:"13 金融工具", diff:"★★★★☆", size:"大", hrs:"30h（听16/习14）", span:"12月上 · W1–W3", check:"章节题正确率≥70% + 一页纸框架默写（12/13）"},
+ {seq:2, name:"6 长期股权投资与合营安排", diff:"★★★★★", size:"中（极难）", hrs:"36h（听20/习16）", span:"12月中–1/3 · W4–W6", check:"独立完成「成本法→权益法」追溯调整（1/3）"},
+ {seq:3, name:"26 企业合并", diff:"★★★★", size:"中", hrs:"12h（听7/习5）", span:"1月上 · W7", check:"同一/非同一控制分录手写过关"},
+ {seq:4, name:"27 合并财务报表", diff:"★★★★★", size:"大", hrs:"36h（听18/习18）", span:"1月中下 · W8–W10", check:"不看答案默写全套抵消分录（1/31）"},
+ {seq:5, name:"17 收入", diff:"★★★★", size:"大", hrs:"20h（听11/习9）", span:"2月 · W11/W13", check:"五步法+特定交易综合题拿分"},
+ {seq:6, name:"19 所得税", diff:"★★★☆", size:"中", hrs:"14h（听8/习6）", span:"2月下 · W13–W14", check:"收入+所得税综合题 ≥60%（2/28）"},
+ {seq:7, name:"14 租赁", diff:"★★★★", size:"大", hrs:"12h（听7/习5）", span:"3月 · P2开头", check:"承租人全流程分录过关"},
+ {seq:8, name:"24 差错更正 + 25 日后事项", diff:"★★★", size:"小", hrs:"8h（听4/习4）", span:"4月保温", check:"两章连考综合调整题过关"},
+ {seq:9, name:"10 股份支付", diff:"★★★☆", size:"小", hrs:"5h（听3/习2）", span:"4月保温", check:"权益/现金结算客观题全对"},
+ {seq:10, name:"23 财务报告", diff:"★★", size:"小", hrs:"4h（听2/习2）", span:"4月保温", check:"与合并报表列报呼应过关"},
+ {seq:11, name:"7 资产减值 + 5 投资性房地产", diff:"★★☆", size:"小", hrs:"9h（听4/习5）", span:"5月保温", check:"章节题 ≥70%"},
+ {seq:12, name:"基础章×14：1总论/2存货/3固定资产/4无形资产/8负债/9职工薪酬/11借款费用/12或有事项/15持有待售/16所有者权益/18政府补助/20非货币性交换/21债务重组/22外币折算", diff:"★★", size:"中（分散）", hrs:"35h（听15/习20）", span:"6–7月 · 每章1.5–2.5h", check:"讲义快过+章节题，随真题查漏"},
+ {seq:13, name:"28每股收益 / 29公允价值 / 30政府会计 / 民非组织", diff:"☆", size:"小", hrs:"6h（听0/习6）", span:"7月", check:"只做近3年真题对应题，不听课"},
+];
+
+const miles = [
+ {id:"M0", dt:"11/22", tt:"P0 热身完成", std:"财会卡点清单 + 章节分值地图 + 错题本就位"},
+ {id:"M1", dt:"12/13", tt:"金融工具验收", std:"章节题正确率 ≥70%；一页纸框架能默写"},
+ {id:"M2", dt:"1/3", tt:"长投验收（全书地基）", std:"独立完成「成本法→权益法」完整追溯分录，不翻答案"},
+ {id:"M3", dt:"1/31", tt:"合并报表验收", std:"不看答案默写全套抵消分录：抵权益 / 抵损益 / 内部交易"},
+ {id:"M4", dt:"2/28", tt:"P1 收官验收", std:"收入+所得税综合题得分 ≥60%；出 3–5 月细化计划"},
+];
+
+const weeks = [
+ {id:"W0", name:"W0 热身周", range:"11/17–11/22", s:"2026-11-17", e:"2026-11-22", target:6, days:[
+  {d:"周二 11/17", tid:"T0-1", t:"写税务师财会卡点清单：财管、所得税缺口各≤半页", h:1.5},
+  {d:"周三 11/18", tid:"T0-2", t:"会计「章节—分值—题型」一页纸地图（上）", h:1},
+  {d:"周四 11/19", tid:"休", t:"运动日 · 无学习任务", h:0, rest:true},
+  {d:"周五 11/20", tid:"T0-2/T0-3", t:"地图收尾；查刘忠 2027 会计班次开课时间", h:1.5},
+  {d:"周六 11/21", tid:"T0-3/T0-4", t:"试听郭建华习题班 1 节找手感；建错题本+打卡表", h:2},
+  {d:"周日 11/22", tid:"休", t:"运动+画画日 · 完全休息（P0 收官）", h:0, rest:true},
+ ]},
+ {id:"W1", name:"W1 金融工具①（爬坡周）", range:"11/23–11/29", s:"2026-11-23", e:"2026-11-29", target:8, days:[
+  {d:"周一 11/23", tid:"休", t:"运动日 · 碎片20min：三分类概念卡", h:0, rest:true, frag:true},
+  {d:"周二 11/24", tid:"A13-1a", t:"刘忠听课：金融资产三分类（业务模式+SPPI）1.3x", h:1.5},
+  {d:"周三 11/25", tid:"A13-1b", t:"三分类收尾 + 讲义笔记", h:1.5},
+  {d:"周四 11/26", tid:"休", t:"运动日 · 碎片20min：三分类概念卡", h:0, rest:true, frag:true},
+  {d:"周五 11/27", tid:"A13-2a", t:"刘忠听课：金融负债 vs 权益工具区分", h:1.5},
+  {d:"周六 11/28", tid:"A13-2b/A13-3", t:"上午：A13-2 收尾+笔记 1h；下午：章节题20题 2.5h", h:3.5},
+  {d:"周日 11/29", tid:"休", t:"休息（可选：整理概念卡，不计学时）", h:0, rest:true},
+ ]},
+ {id:"W2", name:"W2 金融工具②", range:"11/30–12/6", s:"2026-11-30", e:"2026-12-06", target:10.5, days:[
+  {d:"周一 11/30", tid:"休", t:"运动日 · 碎片20min：重分类口诀", h:0, rest:true, frag:true},
+  {d:"周二 12/1", tid:"A13-4a", t:"刘忠听课：金融资产重分类与转移 1.3x", h:1.5},
+  {d:"周三 12/2", tid:"A13-4b", t:"重分类收尾 + 笔记（弹性日：状态好可+0.5h）", h:1.5},
+  {d:"周四 12/3", tid:"休", t:"运动日 · 碎片20min：套期概念卡", h:0, rest:true, frag:true},
+  {d:"周五 12/4", tid:"A13-5a", t:"刘忠听课：套期会计（只保客观题）", h:1.5},
+  {d:"周六 12/5", tid:"A13-5b/A13-6", t:"上午：套期收尾 1.5h；下午：章节题30题+错题 2.5h", h:4.5},
+  {d:"周日 12/6", tid:"A13-7", t:"金融工具一页纸框架 + 错题本整理", h:1.5},
+ ]},
+ {id:"W3", name:"W3 金融工具③收尾（缓冲周）", range:"12/7–12/13", s:"2026-12-07", e:"2026-12-13", target:11, days:[
+  {d:"周一 12/7", tid:"休", t:"运动日 · 碎片20min：错题 App", h:0, rest:true, frag:true},
+  {d:"周二 12/8", tid:"A13-8a", t:"金融工具错题二刷", h:1.5},
+  {d:"周三 12/9", tid:"A13-8b", t:"综合题 2 道（含金融资产转移）", h:1.5},
+  {d:"周四 12/10", tid:"休", t:"运动日 · 碎片20min", h:0, rest:true, frag:true},
+  {d:"周五 12/11", tid:"A13-9", t:"框架默写 + 查漏", h:1},
+  {d:"周六 12/12", tid:"A06-0/机动", t:"上午：长投预习 3.5h；下午：机动补欠账 2h", h:5.5},
+  {d:"周日 12/13", tid:"验收M1", t:"里程碑：金融工具验收 + 定下周", h:1},
+  {d:"📌", tid:"提示", t:"验收标准：正确率≥70%。不达标→砍套期会计做题量，本周就是用来追的", h:0, mile:true},
+ ]},
+ {id:"W4", name:"W4 长投①", range:"12/14–12/20", s:"2026-12-14", e:"2026-12-20", target:11.5, days:[
+  {d:"周一 12/14", tid:"休", t:"运动日 · 碎片20min：长投类型卡", h:0, rest:true, frag:true},
+  {d:"周二 12/15", tid:"A06-1a", t:"刘忠听课：初始计量·同一/非同一控制（1.2x）", h:1.5},
+  {d:"周三 12/16", tid:"A06-1b", t:"初始计量·非合并方式取得 + 收尾", h:1.5},
+  {d:"周四 12/17", tid:"休", t:"运动日 · 碎片20min", h:0, rest:true, frag:true},
+  {d:"周五 12/18", tid:"A06-2", t:"成本法核算 + 小题", h:1.5},
+  {d:"周六 12/19", tid:"A06-3/A06-4", t:"上午：权益法（调整净利润/内部交易/OCI）3h；下午：章节题20题 2h", h:5.5},
+  {d:"周日 12/20", tid:"复盘", t:"长投错题 + 框架笔记", h:1.5},
+ ]},
+ {id:"W5", name:"W5 长投②", range:"12/21–12/27", s:"2026-12-21", e:"2026-12-27", target:11.5, days:[
+  {d:"周一 12/21", tid:"休", t:"运动日 · 碎片20min：转换路径图", h:0, rest:true, frag:true},
+  {d:"周二 12/22", tid:"A06-5a", t:"刘忠听课：转换与追溯调整", h:1.5},
+  {d:"周三 12/23", tid:"A06-5b", t:"转换收尾 + 笔记（弹性日）", h:1.5},
+  {d:"周四 12/24", tid:"休", t:"运动日 · 碎片20min", h:0, rest:true, frag:true},
+  {d:"周五 12/25", tid:"A06-6", t:"合营安排（客观题级，快过）", h:1.5},
+  {d:"周六 12/26", tid:"A06-7", t:"上午：转换难点回炉 2h；下午：章节题30题+错题 3h", h:5.5},
+  {d:"周日 12/27", tid:"复盘", t:"转换路径图默写 + 跨年周计划", h:1.5},
+ ]},
+ {id:"W6", name:"W6 长投③收官（元旦可加学）", range:"12/28–1/3", s:"2026-12-28", e:"2027-01-03", target:12, days:[
+  {d:"周一 12/28", tid:"休", t:"运动日 · 碎片20min", h:0, rest:true, frag:true},
+  {d:"周二 12/29", tid:"A06-8a", t:"转换综合大题 1（30%→60% 追溯）", h:1.5},
+  {d:"周三 12/30", tid:"A06-8b", t:"转换综合大题 2（60%→30% 处置）", h:1.5},
+  {d:"周四 12/31", tid:"休", t:"运动日 · 跨年，碎片20min", h:0, rest:true, frag:true},
+  {d:"周五 1/1", tid:"A06-9a", t:"元旦：长投错题二刷", h:1.5},
+  {d:"周六 1/2", tid:"A06-9b/A06-10", t:"上午：框架默写 1.5h；下午：验收模拟 2h；机动 2h", h:5.5},
+  {d:"周日 1/3", tid:"验收M2", t:"里程碑：长投验收——独立完成追溯调整 + 企业合并预习", h:2},
+  {d:"📌", tid:"提示", t:"验收标准：不看任何资料写出完整追溯调整分录。这是全书地基，不过关不进企业合并", h:0, mile:true},
+ ]},
+ {id:"W7", name:"W7 企业合并", range:"1/4–1/10", s:"2027-01-04", e:"2027-01-10", target:11.5, days:[
+  {d:"周一 1/4", tid:"休", t:"运动日 · 碎片20min", h:0, rest:true, frag:true},
+  {d:"周二 1/5", tid:"A26-1a", t:"刘忠听课：同一控制下合并（账面价值、差额进资本公积）", h:1.5},
+  {d:"周三 1/6", tid:"A26-1b", t:"同一控制收尾 + 分录手写", h:1.5},
+  {d:"周四 1/7", tid:"休", t:"运动日 · 碎片20min", h:0, rest:true, frag:true},
+  {d:"周五 1/8", tid:"A26-2a", t:"刘忠听课：非同一控制（购买法、商誉、或有对价）", h:1.5},
+  {d:"周六 1/9", tid:"A26-2b/A26-3/A26-4", t:"上午：非同一控制收尾 1.5h + 郭建华习题班 1h；下午：章节题20题 2h；反向购买快过 1h", h:5.5},
+  {d:"周日 1/10", tid:"复盘", t:"错题 + 一页纸框架", h:1.5},
+ ]},
+ {id:"W8", name:"W8 合并报表①（可自选轻周）", range:"1/11–1/17", s:"2027-01-11", e:"2027-01-17", target:11, days:[
+  {d:"周一 1/11", tid:"休", t:"运动日 · 碎片20min", h:0, rest:true, frag:true},
+  {d:"周二 1/12", tid:"A27-1", t:"合并范围与「控制」判定", h:1.5},
+  {d:"周三 1/13", tid:"A27-2a", t:"抵权益：听课 + 分录手写（弹性日）", h:1.5},
+  {d:"周四 1/14", tid:"休", t:"运动日 · 碎片20min", h:0, rest:true, frag:true},
+  {d:"周五 1/15", tid:"A27-2b", t:"抵权益收尾", h:1.5},
+  {d:"周六 1/16", tid:"A27-3", t:"上午：抵损益听课+手写 3h；下午：郭建华习题班 1h + 章节题 1.5h", h:5.5},
+  {d:"周日 1/17", tid:"复盘", t:"错题（本周状态差可降为休）", h:1},
+ ]},
+ {id:"W9", name:"W9 合并报表②", range:"1/18–1/24", s:"2027-01-18", e:"2027-01-24", target:12, days:[
+  {d:"周一 1/18", tid:"休", t:"运动日 · 碎片20min", h:0, rest:true, frag:true},
+  {d:"周二 1/19", tid:"A27-5a", t:"内部交易抵消：存货", h:1.5},
+  {d:"周三 1/20", tid:"A27-5b", t:"内部交易抵消：固定资产（弹性日）", h:1.5},
+  {d:"周四 1/21", tid:"休", t:"运动日 · 碎片20min", h:0, rest:true, frag:true},
+  {d:"周五 1/22", tid:"A27-5c", t:"内部交易抵消：债权债务 + 收尾", h:1.5},
+  {d:"周六 1/23", tid:"A27-6/A27-7", t:"上午：内部交易所得税影响 2h；下午：郭建华习题班 1h + 章节题/错题 2.5h", h:5.5},
+  {d:"周日 1/24", tid:"复盘", t:"错题 + 框架", h:1.5},
+ ]},
+ {id:"W10", name:"W10 合并报表③收官", range:"1/25–1/31", s:"2027-01-25", e:"2027-01-31", target:12, days:[
+  {d:"周一 1/25", tid:"休", t:"运动日 · 碎片20min", h:0, rest:true, frag:true},
+  {d:"周二 1/26", tid:"A27-8a", t:"合并综合大题 1（完整抵消链）", h:1.5},
+  {d:"周三 1/27", tid:"A27-8b", t:"合并综合大题 2", h:1.5},
+  {d:"周四 1/28", tid:"休", t:"运动日 · 碎片20min", h:0, rest:true, frag:true},
+  {d:"周五 1/29", tid:"A27-9a", t:"整章错题二刷", h:1.5},
+  {d:"周六 1/30", tid:"A27-9b/A27-10", t:"上午：框架默写 1.5h；下午：验收模拟默写 2h；机动 1.5h", h:5},
+  {d:"周日 1/31", tid:"验收M3/T1-0", t:"里程碑：默写全套抵消分录 + 月度小结", h:2},
+  {d:"📌", tid:"提示", t:"验收标准：不看答案默写抵权益/抵损益/内部交易。不达标→2月砍收入新课先补合并", h:0, mile:true},
+ ]},
+ {id:"W11", name:"W11 收入①（春节前）", range:"2/1–2/7", s:"2027-02-01", e:"2027-02-07", target:10, days:[
+  {d:"周一 2/1", tid:"休", t:"运动日 · 碎片20min", h:0, rest:true, frag:true},
+  {d:"周二 2/2", tid:"A17-1", t:"刘忠听课：五步法总框架 + 识别合同", h:1.5},
+  {d:"周三 2/3", tid:"A17-2a", t:"交易价格确定与分摊（弹性日）", h:1.5},
+  {d:"周四 2/4", tid:"休", t:"运动日 · 碎片20min", h:0, rest:true, frag:true},
+  {d:"周五 2/5", tid:"A17-2b", t:"交易价格收尾（除夕🧨，学完就过节）", h:1.5},
+  {d:"周六 2/6", tid:"A17-3/保温", t:"春节：章节题15题 + 混做保温题30道", h:3},
+  {d:"周日 2/7", tid:"休", t:"春节休息", h:0, rest:true},
+ ]},
+ {id:"W12", name:"W12 春节周（完全停新课）", range:"2/8–2/14", s:"2027-02-08", e:"2027-02-14", target:4, days:[
+  {d:"周一 2/8", tid:"休", t:"春节 · 无任务", h:0, rest:true},
+  {d:"周二 2/9", tid:"休", t:"春节 · 无任务", h:0, rest:true},
+  {d:"周三 2/10", tid:"A17-R1", t:"保温：30 道选择题（收入/长投/合并混做）", h:2},
+  {d:"周四 2/11", tid:"休", t:"春节 · 无任务", h:0, rest:true},
+  {d:"周五 2/12", tid:"休", t:"春节 · 无任务", h:0, rest:true},
+  {d:"周六 2/13", tid:"A17-R2", t:"保温：30 道选择题（混做）", h:2},
+  {d:"周日 2/14", tid:"休", t:"春节 · 无任务", h:0, rest:true},
+ ]},
+ {id:"W13", name:"W13 收入② + 所得税①", range:"2/15–2/21", s:"2027-02-15", e:"2027-02-21", target:12, days:[
+  {d:"周一 2/15", tid:"休", t:"运动日 · 碎片20min", h:0, rest:true, frag:true},
+  {d:"周二 2/16", tid:"A17-4a", t:"特定交易①：可变对价、质保、销售退回", h:1.5},
+  {d:"周三 2/17", tid:"A17-4b", t:"特定交易②：主要责任人 vs 代理人等", h:1.5},
+  {d:"周四 2/18", tid:"休", t:"运动日 · 碎片20min", h:0, rest:true, frag:true},
+  {d:"周五 2/19", tid:"A17-5", t:"合同成本 + 列报", h:1.5},
+  {d:"周六 2/20", tid:"A19-1/A17-6", t:"上午：所得税听课（计税基础与暂时性差异）3h；下午：收入章节题20题 2.5h", h:5.5},
+  {d:"周日 2/21", tid:"复盘", t:"错题 + 框架", h:1.5},
+ ]},
+ {id:"W14", name:"W14 所得税② + P1 收官", range:"2/22–2/28", s:"2027-02-22", e:"2027-02-28", target:12, days:[
+  {d:"周一 2/22", tid:"休", t:"运动日 · 碎片20min", h:0, rest:true, frag:true},
+  {d:"周二 2/23", tid:"A19-2a", t:"递延所得税确认计量 + 特殊事项", h:1.5},
+  {d:"周三 2/24", tid:"A19-2b", t:"递延收尾（弹性日）", h:1.5},
+  {d:"周四 2/25", tid:"休", t:"运动日 · 碎片20min", h:0, rest:true, frag:true},
+  {d:"周五 2/26", tid:"A19-3", t:"所得税费用与列报", h:1.5},
+  {d:"周六 2/27", tid:"A19-4/A19-R", t:"上午：所得税章节题20题 2h；下午：综合题2道 2.5h", h:4.5},
+  {d:"周日 2/28", tid:"验收M4/T2-0", t:"里程碑：综合题≥60% 收官自评 + 出 3–5 月计划", h:1.5},
+  {d:"📌", tid:"提示", t:"验收标准：综合题≥60%。达标→3月转税法；不达标→3月周三晚全给会计，税法顺延1周", h:0, mile:true},
+ ]},
+];
+
+/* ================== 渲染 ================== */
+const on = id => !!state[id];
+function setCb(id, val){
+  if(val) state[id] = new Date().toISOString().slice(0,10);
+  else delete state[id];
+  save();
+}
+
+function renderChapters(){
+  document.getElementById("chBox").innerHTML = chapters.map(c=>`
+    <div class="ch">
+      <div class="top">
+        <div class="seq">${c.seq}</div>
+        <div style="flex:1;min-width:0">
+          <div class="nm">${c.name}</div>
+          <div class="meta">难度 <span class="diff">${c.diff}</span> ｜ 内容量 ${c.size} ｜ ${c.hrs}<br>时段：${c.span}</div>
+        </div>
+      </div>
+      <div class="btns">
+        <label class="cbx ${on(c.ck+'L')?'on':''}" data-cb="${c.ck}L">已听课</label>
+        <label class="cbx ${on(c.ck+'E')?'on':''}" data-cb="${c.ck}E">已刷题</label>
+      </div>
+      <div class="std"><b>验收：</b>${c.check}</div>
+    </div>`).join("");
+}
+
+function renderWeeks(){
+  const today = new Date().toISOString().slice(0,10);
+  let curId = weeks.find(w=>w.s<=today && today<=w.e)?.id;
+  document.getElementById("weekBox").innerHTML = weeks.map(w=>{
+    const rows = w.days.map((d,i)=>{
+      const id = `${w.id}-D${i}`;
+      if(d.mile) return `<div class="day mile"><div class="dcol">📌</div><div class="mid"><div class="tt">${d.t}</div></div></div>`;
+      const cb = d.rest ? "" : `<div class="tick ${on(id)?'on':''}" data-tick="${id}">✓</div>`;
+      return `<div class="day ${d.rest?'rest':''}">
+        <div class="dcol">${d.d}</div>
+        <div class="mid">
+          <span class="tid">${d.tid}</span>
+          <div class="tt">${d.t}</div>
+          <div class="hh">${d.h?d.h+"h":(d.frag?"碎片 · 不强制":"")}</div>
+        </div>${cb}</div>`;
+    }).join("");
+    return `<details ${w.id===curId?"open":""}>
+      <summary>
+        <span class="wkname">${w.name}</span>
+        ${w.id===curId?'<span class="cur">本周</span>':''}
+        <span class="wkr">${w.range} · 目标${w.target}h</span>
+      </summary>
+      <div class="wbar"><i data-wk="${w.id}"></i></div>
+      ${rows}
+    </details>`;
+  }).join("");
+}
+
+function renderMiles(){
+  document.getElementById("mileBox").innerHTML = miles.map(m=>`
+    <div class="mc ${on(m.id)?'on':''}" data-mc="${m.id}">
+      <div class="tick ${on(m.id)?'on':''}" data-tick="${m.id}">✓</div>
+      <div><div class="dt">⏰ ${m.dt}</div><div class="tt">${m.tt}</div><div class="std">${m.std}</div></div>
+    </div>`).join("");
+}
+
+/* ================== 交互与统计 ================== */
+function bind(){
+  document.querySelectorAll(".cbx").forEach(el=>{
+    el.addEventListener("click", ()=>{
+      const id = el.dataset.cb;
+      setCb(id, !on(id));
+      el.classList.toggle("on", on(id));
+      stats();
+    });
+  });
+  document.querySelectorAll(".tick").forEach(el=>{
+    el.addEventListener("click", ()=>{
+      const id = el.dataset.tick;
+      setCb(id, !on(id));
+      el.classList.toggle("on", on(id));
+      const mc = el.closest(".mc"); if(mc) mc.classList.toggle("on", on(id));
+      stats();
+    });
+  });
+}
+
+function stats(){
+  const cIds = chapters.flatMap(c=>[c.ck+"L", c.ck+"E"]);
+  let all = [...cIds], done = cIds.filter(i=>on(i)).length;
+  weeks.forEach(w=>{
+    let d=0, t=0;
+    w.days.forEach((x,i)=>{ if(x.rest||x.mile) return; all.push(`${w.id}-D${i}`); t++; if(on(`${w.id}-D${i}`)) d++; });
+    const bar = document.querySelector(`[data-wk="${w.id}"]`);
+    if(bar) bar.style.width = (t? d/t*100:0)+"%";
+  });
+  const mDone = miles.filter(m=>on(m.id)).length;
+  miles.forEach(m=>all.push(m.id));
+  done += weeks.flatMap(w=>w.days.map((x,i)=>x.rest||x.mile?null:`${w.id}-D${i}`)).filter(i=>i&&on(i)).length;
+  done += mDone;
+  document.getElementById("mainBar").style.width = (done/all.length*100)+"%";
+  document.getElementById("mainPct").textContent = Math.round(done/all.length*100)+"%";
+  document.getElementById("mainDone").textContent = done;
+  document.getElementById("mainAll").textContent = all.length;
+  const chLeft = cIds.filter(i=>!on(i)).length;
+  const dayIds = weeks.flatMap(w=>w.days.map((x,i)=>x.rest||x.mile?null:`${w.id}-D${i}`)).filter(i=>i);
+  const dayLeft = dayIds.filter(i=>!on(i)).length;
+  const miLeft = miles.filter(m=>!on(m.id)).length;
+  document.getElementById("b-ch").textContent = chLeft||"";
+  document.getElementById("b-day").textContent = dayLeft||"";
+  document.getElementById("b-mi").textContent = miLeft||"";
+}
+
+function go(tab, btn){
+  document.querySelectorAll(".panel").forEach(p=>p.classList.remove("on"));
+  document.getElementById(tab).classList.add("on");
+  document.querySelectorAll("nav button").forEach(b=>b.classList.remove("on"));
+  btn.classList.add("on");
+  window.scrollTo({top:0});
+}
+
+function toast(msg){
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.classList.add("show");
+  setTimeout(()=>t.classList.remove("show"), 1800);
+}
+
+function exportData(){
+  const blob = new Blob([JSON.stringify(state,null,1)], {type:"application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "打卡备份_" + new Date().toISOString().slice(0,10) + ".json";
+  a.click();
+  toast("已导出备份文件");
+}
+function importData(e){
+  const f = e.target.files[0]; if(!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try{
+      const d = JSON.parse(r.result);
+      if(typeof d !== "object" || d===null) throw 0;
+      state = {...state, ...d}; save(); location.reload();
+    }catch(err){ toast("文件格式不对，导入失败"); }
+  };
+  r.readAsText(f);
+}
+function resetAll(){
+  if(confirm("确定清空全部打卡记录？此操作不可恢复。建议先点「导出」备份。")){
+    state = {}; save(); location.reload();
+  }
+}
+
+/* PWA 注册（需 http/https 环境，file:// 打开时跳过） */
+if("serviceWorker" in navigator && location.protocol.startsWith("http")){
+  navigator.serviceWorker.register("./sw.js").catch(()=>{});
+}
+
+renderChapters(); renderWeeks(); renderMiles(); bind(); stats();
+</script>
+</body>
+</html>
